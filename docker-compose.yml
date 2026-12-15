@@ -1,37 +1,55 @@
-version: '3.8'
-
 services:
+
   web:
-    build: ./Docker/web
-    container_name: php_web
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: CRUD_WEB
+
     ports:
-      - "80:80"
+      - "8080:80"
+
     volumes:
       - .:/var/www/html
+
+    environment:
+      DB_HOST: cn-hex-mold.sage.cloud.layerbase.dev
+      DB_PORT: 47183
+      DB_NAME: cn
+      DB_USER: root
+      DB_PASSWORD: TDXMm2sVOQm9oJWcyv1TFVgm
+
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+
     restart: unless-stopped
 
   db:
-    image: mariadb:latest
-    container_name: mariadb_db
-    restart: always
-    environment:
-      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
-      MARIADB_DATABASE: CN
-    volumes:
-      - db_data:/var/lib/mysql
-    ports:
-      - "3306:3306"   # optional, only if you want to connect from outside Docker
+    image: mariadb:11.4
 
-  adminer:
-    image: adminer
-    container_name: adminer
-    restart: always
+    container_name: CRUD_DB
+
+    environment:
+      MARIADB_ROOT_PASSWORD: cnpassword
+      MARIADB_DATABASE: cn
+      MARIADB_USER: cn_user
+      MARIADB_PASSWORD: cnpassword
+
     ports:
-      - "8080:8080"
-    depends_on:
-      - db
+      - "3307:3306"
+
+    volumes:
+      - crud_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
 
 volumes:
-  db_data:
+  crud_data:
